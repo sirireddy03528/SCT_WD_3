@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic-Tac-Toe — Player vs Player / Computer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#1f1c2c; --bg2:#928dab;
+      --x:#ff5e62; --o:#00c6ff;
+      --win1:#00d2ff; --win2:#3a7bd5;
+      --card: rgba(255,255,255,.08);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Poppins, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:#fff;
+      background: radial-gradient(1200px 700px at 10% -10%, #2a2741 0%, transparent 60%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+      display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .app{
+      width:min(980px, 100%);
+      display:grid; grid-template-columns: 1fr 1fr; gap:28px;
+      align-items:center;
+    }
+    @media (max-width: 820px){ .app{ grid-template-columns:1fr; } }
+
+    .card{
+      background:var(--card);
+      backdrop-filter: blur(12px);
+      border-radius:20px;
+      box-shadow:0 20px 60px rgba(0,0,0,.35);
+      padding:22px;
+    }
+    .heading{
+      font-size:clamp(28px, 3vw, 40px);
+      font-weight:800;
+      letter-spacing:.5px;
+      margin:0 0 12px;
+    }
+    .sub{
+      margin:0 0 18px; opacity:.9; line-height:1.5;
+    }
+    .controls{ display:flex; flex-wrap:wrap; gap:12px; margin:10px 0 14px; }
+    .btn{
+      border:none; cursor:pointer; border-radius:12px;
+      padding:10px 14px; font-weight:600; letter-spacing:.2px;
+      color:#0f1220; background:#ffe082;
+      transition:.2s transform, .2s filter, .2s box-shadow;
+      box-shadow:0 6px 16px rgba(0,0,0,.25);
+    }
+    .btn:hover{ transform:translateY(-1px); filter:brightness(1.05); }
+    .btn.dark{ background:#161823; color:#fff; }
+    .btn.alt{ background:#a5f3fc; }
+    .mode{
+      display:inline-flex; background:#0f1122; border-radius:999px; overflow:hidden;
+      border:1px solid rgba(255,255,255,.12)
+    }
+    .mode button{
+      background:transparent; color:#cfd8ff; padding:10px 14px; border:none; cursor:pointer;
+      font-weight:600; opacity:.6; transition:.2s; white-space:nowrap
+    }
+    .mode button.active{
+      background:linear-gradient(45deg, #673ab7, #3f51b5);
+      color:#fff; opacity:1
+    }
+
+    .status{
+      margin-top:6px; font-weight:600; font-size:15px;
+      color:#e3f2fd; min-height:24px;
+    }
+
+    .board{
+      aspect-ratio:1/1; width:min(74vmin, 480px);
+      margin-inline:auto;
+      display:grid; grid-template-columns:repeat(3, 1fr); gap:14px;
+      padding:14px; border-radius:20px;
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 20px 60px rgba(0,0,0,.35);
+    }
+    .cell{
+      display:flex; align-items:center; justify-content:center;
+      border-radius:14px; font-size:clamp(32px, 8vmin, 64px); font-weight:800;
+      background:linear-gradient(145deg,#2b2a3f,#171729);
+      color:#e8e8ff; cursor:pointer; user-select:none;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 10px 25px rgba(0,0,0,.25);
+      transition:.15s transform, .2s box-shadow, .2s background;
+    }
+    .cell:hover{ transform:translateY(-2px); box-shadow: 0 14px 28px rgba(0,0,0,.35); }
+    .cell.x{ color:var(--x); text-shadow: 0 0 16px rgba(255,94,98,.5); }
+    .cell.o{ color:var(--o); text-shadow: 0 0 16px rgba(0,198,255,.5); }
+    .cell.disabled{ pointer-events:none; opacity:.85; }
+    .cell.win{
+      background:linear-gradient(135deg, var(--win1), var(--win2));
+      color:#0a0c16 !important; text-shadow:none !important;
+      box-shadow:0 0 24px rgba(58,123,213,.65);
+      animation:pulse .9s ease-in-out infinite alternate;
+    }
+    @keyframes pulse{ from{ transform:scale(1); } to{ transform:scale(1.03); } }
+
+    .legend{ display:flex; gap:10px; align-items:center; margin-top:10px; opacity:.9; }
+    .chip{ padding:6px 10px; border-radius:999px; font-weight:700; font-size:13px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+    .xchip{ color:var(--x); background:rgba(255,94,98,.12) }
+    .ochip{ color:var(--o); background:rgba(0,198,255,.12) }
+
+    footer{ text-align:center; margin-top:10px; opacity:.65; font-size:12px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="card">
+      <h1 class="heading">Tic-Tac-Toe</h1>
+      <p class="sub">Play <b>Two Players</b> or challenge the <b>Computer (AI)</b>. Highlights winning lines, tracks turns, and lets you restart anytime.</p>
+
+      <div class="controls">
+        <div class="mode" id="modeSwitch">
+          <button class="active" data-mode="pvp" title="Two Players">👥 Two Players</button>
+          <button data-mode="ai" title="Vs Computer">🤖 Vs Computer</button>
+        </div>
+
+        <button id="swapFirst" class="btn alt" title="Swap who starts">🔄 Swap First Move</button>
+        <button id="reset" class="btn dark">♻️ Reset</button>
+      </div>
+
+      <div class="legend">
+        <span class="chip xchip">X</span>
+        <span class="chip ochip">O</span>
+        <span id="status" class="status"></span>
+      </div>
+    </section>
+
+    <section class="card" style="display:flex; flex-direction:column; align-items:center;">
+      <div id="board" class="board" aria-label="Tic Tac Toe board"></div>
+      <footer>Tip: switch to <b>Vs Computer</b> and try to beat the AI!</footer>
+    </section>
+  </div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const resetBtn = document.getElementById('reset');
+    const swapFirstBtn = document.getElementById('swapFirst');
+    const modeSwitch = document.getElementById('modeSwitch');
+    const modeButtons = [...modeSwitch.querySelectorAll('button')];
+
+    let board = Array(9).fill(null);  
+    let xStarts = true;              
+    let current = () => (xStarts ? 'X' : 'O');
+    let turn = current();
+    let mode = 'pvp';                 
+    let gameOver = false;
+
+    const WIN = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function drawBoard(){
+      boardEl.innerHTML = '';
+      for(let i=0;i<9;i++){
+        const cell = document.createElement('button');
+        cell.className = 'cell';
+        cell.setAttribute('aria-label', `Cell ${i+1}`);
+        cell.dataset.idx = i;
+
+        const val = board[i];
+        if(val){
+          cell.textContent = val;
+          cell.classList.add(val.toLowerCase(), 'disabled');
+        }
+
+        cell.addEventListener('click', onCellClick, { once:true });
+        boardEl.appendChild(cell);
+      }
+      updateStatus();
+    }
+
+    function updateStatus(text){
+      if(text){ statusEl.textContent = text; return; }
+
+      if(gameOver){
+        const w = getWinner(board);
+        statusEl.textContent = w ? `🎉 ${w} wins!` : `🤝 It's a tie!`;
+      }else{
+        const vs = (mode==='ai' ? (turn==='X' ? 'Your turn' : 'Computer thinking…') : 'Turn');
+        statusEl.textContent = `${vs}: ${turn}`;
+      }
+    }
+
+    function markWinners(cells){
+      if(!cells) return;
+      [...boardEl.children].forEach((c, i) => {
+        if(cells.includes(i)) c.classList.add('win');
+        c.classList.add('disabled');
+      });
+    }
+
+    function onCellClick(e){
+      if(gameOver) return;
+      const idx = +e.currentTarget.dataset.idx;
+      if(board[idx]) return;
+
+      makeMove(idx, turn); 
+
+      const winner = getWinner(board);
+      if(winner || isFull(board)){
+        finishGame(winner);
+        return;
+      }
+
+      if(mode==='ai' && turn==='O'){
+        requestAnimationFrame(() => setTimeout(aiMove, 300));
+      }
+    }
+
+    function makeMove(idx, symbol){
+      board[idx] = symbol;
+      const cell = boardEl.children[idx];
+      cell.textContent = symbol;
+      cell.classList.add(symbol.toLowerCase(), 'disabled');
+
+      turn = (symbol === 'X') ? 'O' : 'X';
+      updateStatus();
+    }
+
+    function finishGame(winner){
+      gameOver = true;
+      const line = winner ? WIN.find(p => p.every(i => board[i]===winner)) : null;
+      markWinners(line || []);
+      updateStatus();
+    }
+
+    function resetGame(keepStarter=false){
+      board = Array(9).fill(null);
+      gameOver = false;
+      if(!keepStarter) xStarts = !xStarts; 
+      turn = xStarts ? 'X' : 'O';
+      drawBoard();
+
+      if(mode==='ai' && turn==='O'){
+        setTimeout(aiMove, 300);
+      }
+    }
+
+    function isFull(b){ return b.every(v => v); }
+    function getWinner(b){
+      for(const p of WIN){
+        const [a,b2,c] = p;
+        if(b[a] && b[a]===b[b2] && b[a]===b[c]) return b[a];
+      }
+      return null;
+    }
+
+    function aiMove(){
+      if(gameOver) return;
+
+      const best = bestMove(board, 'O');
+      makeMove(best.index, 'O');
+
+      const winner = getWinner(board);
+      if(winner || isFull(board)){
+        finishGame(winner);
+      }
+    }
+
+    function bestMove(b, player){
+      const opp = (player==='X') ? 'O' : 'X';
+      const winner = getWinner(b);
+      if(winner==='O') return { score: 10 };
+      if(winner==='X') return { score: -10 };
+      if(isFull(b)) return { score: 0 };
+
+      let moves = [];
+      for(let i=0;i<9;i++){
+        if(!b[i]){
+          b[i] = player;
+          const result = bestMove(b, opp);
+          moves.push({ index:i, score: result.score });
+          b[i] = null;
+        }
+      }
+
+      let best, bestScore = (player==='O' ? -Infinity : Infinity);
+      for(const m of moves){
+        if(player==='O'){
+          if(m.score > bestScore){ bestScore = m.score; best = m; }
+        }else{
+          if(m.score < bestScore){ bestScore = m.score; best = m; }
+        }
+      }
+      return best;
+    }
+
+    resetBtn.addEventListener('click', () => resetGame(true));
+    swapFirstBtn.addEventListener('click', () => {
+      xStarts = !xStarts;
+      turn = xStarts ? 'X' : 'O';
+      resetGame(true);
+      updateStatus(`Starter swapped. ${turn} begins.`);
+    });
+
+    modeButtons.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        modeButtons.forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        resetGame(true);
+        updateStatus(`Mode: ${mode === 'ai' ? 'Vs Computer' : 'Two Players'}`);
+        if(mode==='ai' && turn==='O'){
+          setTimeout(aiMove, 350);
+        }
+      });
+    });
+
+    drawBoard();
+  </script>
+</body>
+</html>
